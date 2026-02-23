@@ -80,14 +80,24 @@ cd "/Users/alena/Documents/cursor/viral video"
    ```
    Открой http://localhost:5173. В `frontend/.env` задай `VITE_API_URL=http://localhost:8000`.
 
-**Деплой на Vercel (только фронт):**
+**Деплой: Git + Vercel**
 
-- Подключи репозиторий к [Vercel](https://vercel.com).
-- Root Directory: корень проекта (где лежит `frontend/` и `vercel.json`).
-- Build Command: `cd frontend && npm run build`, Output Directory: `frontend/dist`.
-- В настройках проекта добавь переменную окружения **VITE_API_URL** = URL твоего бэкенда (например `https://your-api.railway.app`).
+1. **Пуш в Git**
+   - Создай репозиторий на GitHub (или GitLab). Не добавляй README — репозиторий может быть пустым.
+   - В корне проекта:
+   ```bash
+   git remote add origin https://github.com/ТВОЙ_ЛОГИН/viral-video.git
+   git push -u origin main
+   ```
+   (подставь свой URL репозитория)
 
-Бэкенд (FastAPI) нужно развернуть отдельно и подставить его URL в `VITE_API_URL`. На Vercel бэкенд не запускается — только статика React.
+2. **Подключение к Vercel**
+   - Зайди на [vercel.com](https://vercel.com) → Add New → Project → Import Git Repository.
+   - Выбери репозиторий. Vercel подхватит настройки из `vercel.json` (сборка фронта из `frontend/`, вывод в `frontend/dist`).
+   - В Settings → Environment Variables добавь **VITE_API_URL** = URL твоего бэкенда (если бэкенд пока локальный — при открытии сайта с Vercel запросы к API не пройдут; для продакшена разверни API на Railway, Render и т.п. и укажи этот URL).
+   - Deploy.
+
+Бэкенд (FastAPI) на Vercel не запускается — только статика React. API нужно держать отдельно (локально или на Railway/Render) и указать его адрес в `VITE_API_URL`.
 
 ### CLI (поиск и анализ Shorts)
 
