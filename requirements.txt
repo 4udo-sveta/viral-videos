@@ -1,0 +1,24 @@
+# YouTube
+google-api-python-client>=2.100.0
+
+# Скачивание видео для анализа
+yt-dlp>=2024.1.0
+
+# Gemini (анализ видео: сценарий, хук, текст с экрана)
+google-genai>=1.0.0
+
+# Google Sheets
+gspread>=6.0.0
+google-auth>=2.25.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+
+# Конфиг и утилиты
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+
+# Этапы генерации: HTTP, Streamlit, API
+requests>=2.28.0
+streamlit>=1.28.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
