@@ -40,7 +40,9 @@ PROMPT_RU = """Проанализируй этот YouTube Shorts. Верни Т
   "ключевые_акценты_на_экране": "Слова/фразы/цифры, выделенные крупнее или ярче. Через запятую. Если нет — пустая строка",
   "темп_и_ритм": "Частота смены кадров, скорость речи, темп монтажа",
   "музыка_и_звук": "Фоновая музыка и настроение, звуковые эффекты. Если нет — 'без музыки'"
-}"""
+}
+
+ВАЖНО: Заполни все поля без исключения. Для каждого поля укажи конкретику по видео; если чего-то нет — явно напиши «нет», «без озвучки», «отсутствует», но не оставляй пустым."""
 
 
 def _format_scenario_blocks(blocks: list[dict[str, Any]]) -> str:
@@ -75,33 +77,50 @@ def _parse_google_response(text: str) -> dict[str, Any] | None:
     except json.JSONDecodeError as e:
         logger.warning("Gemini response not valid JSON: %s\nRaw: %s", e, text[:500])
         return None
+    def _str(v: Any) -> str:
+        if v is None:
+            return ""
+        s = str(v).strip()
+        return s if s else ""
+
     blocks = data.get("сценарий_по_секундам") or []
     scenario_text = _format_scenario_blocks(blocks)
     return {
-        "хук": data.get("хук", ""),
-        "боль_триггер": data.get("боль_триггер", ""),
-        "cta": data.get("cta", ""),
-        "озвучка": data.get("озвучка", ""),
+        "хук": _str(data.get("хук")),
+        "боль_триггер": _str(data.get("боль_триггер")),
+        "cta": _str(data.get("cta")),
+        "озвучка": _str(data.get("озвучка")),
         "сценарий_по_секундам": scenario_text,
-        "персонажи": data.get("персонажи", ""),
-        "локация": data.get("локация", ""),
-        "формат_съёмки": data.get("формат_съёмки", ""),
-        "стиль_субтитров": data.get("стиль_субтитров", ""),
-        "ключевые_акценты_на_экране": data.get("ключевые_акценты_на_экране", ""),
-        "темп_и_ритм": data.get("темп_и_ритм", ""),
-        "музыка_и_звук": data.get("музыка_и_звук", ""),
+        "персонажи": _str(data.get("персонажи")),
+        "локация": _str(data.get("локация")),
+        "формат_съёмки": _str(data.get("формат_съёмки")),
+        "стиль_субтитров": _str(data.get("стиль_субтитров")),
+        "ключевые_акценты_на_экране": _str(data.get("ключевые_акценты_на_экране")),
+        "темп_и_ритм": _str(data.get("темп_и_ритм")),
+        "музыка_и_звук": _str(data.get("музыка_и_звук")),
     }
 
 
-def analyze_video_file(file_path: Path) -> dict[str, Any] | None:
-    """
-    Анализ видео: при наличии KIE_API_KEY — через Kie.ai, иначе через Google Gemini.
-    Возвращает dict с ключами для build_row (русские названия полей).
-    """
-    if settings.kie_api_key and settings.kie_api_key.strip():
-        from kie_client import analyze_video_via_kie
-        return analyze_video_via_kie(file_path)
+ANALYSIS_KEYS = (
+    "хук", "боль_триггер", "cta", "озвучка", "сценарий_по_секундам",
+    "персонажи", "локация", "формат_съёмки", "стиль_субтитров",
+    "ключевые_акценты_на_экране", "темп_и_ритм", "музыка_и_звук",
+)
 
+
+def _is_mostly_empty(analysis: dict[str, Any]) -> bool:
+    """True, если больше половины полей пустые (Kie отдал пустышку или упал)."""
+    if not analysis:
+        return True
+    filled = sum(1 for k in ANALYSIS_KEYS if analysis.get(k) and str(analysis.get(k)).strip())
+    return filled < 6
+
+
+def _analyze_via_gemini(file_path: Path) -> dict[str, Any] | None:
+    """Анализ видео через Google Gemini (загрузка файла + generate_content)."""
+    if not (settings.gemini_api_key and settings.gemini_api_key.strip()):
+        logger.warning("GEMINI_API_KEY не задан, анализ через Gemini невозможен")
+        return None
     client = genai.Client(api_key=settings.gemini_api_key)
     try:
         uploaded = client.files.upload(file=str(file_path))
@@ -139,3 +158,24 @@ def analyze_video_file(file_path: Path) -> dict[str, Any] | None:
         logger.warning("Empty Gemini response for %s", file_path)
         return None
     return _parse_google_response(text)
+
+
+def analyze_video_file(file_path: Path) -> dict[str, Any] | None:
+    """
+    Анализ видео: при наличии KIE_API_KEY — через Kie.ai, иначе через Google Gemini.
+    Если Kie не ответил или вернул почти пустой результат — автоматически fallback на Google Gemini (если задан GEMINI_API_KEY).
+    """
+    use_kie = settings.kie_api_key and settings.kie_api_key.strip()
+    use_gemini = settings.gemini_api_key and settings.gemini_api_key.strip()
+
+    if use_kie:
+        from kie_client import analyze_video_via_kie
+        result = analyze_video_via_kie(file_path)
+        if result is None or _is_mostly_empty(result):
+            if use_gemini:
+                logger.info("Kie не вернул результат или почти пустой — пробуем Google Gemini")
+                return _analyze_via_gemini(file_path)
+            return result
+        return result
+
+    return _analyze_via_gemini(file_path)

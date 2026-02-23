@@ -52,43 +52,47 @@ export default function Script() {
     navigate('/generation')
   }
 
+  const textareaClass = 'w-full rounded-lg border border-gray-600 bg-gray-800/50 px-3 py-2 text-gray-100 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono text-sm'
+  const btnPrimary = 'rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700'
+  const btnSecondary = 'rounded-lg border border-gray-600 bg-gray-800 px-4 py-2 text-gray-200 hover:bg-gray-700 disabled:opacity-50'
+
   return (
-    <section className="page">
-      <h1>Сценарий и правки</h1>
+    <section className="max-w-3xl space-y-5">
+      <h1 className="text-2xl font-semibold text-gray-100">Сценарий и правки</h1>
 
-      <label>
-        Сценарий по секундам
-        <textarea value={scenario} onChange={(e) => setScenario(e.target.value)} rows={12} />
+      <label className="block space-y-1">
+        <span className="text-sm font-medium text-gray-300">Сценарий по секундам</span>
+        <textarea className={textareaClass} value={scenario} onChange={(e) => setScenario(e.target.value)} rows={12} />
       </label>
 
-      <label>
-        Промпт для Sora
-        <textarea value={soraPrompt} onChange={(e) => setSoraPrompt(e.target.value)} rows={14} />
+      <label className="block space-y-1">
+        <span className="text-sm font-medium text-gray-300">Промпт для Sora</span>
+        <textarea className={textareaClass} value={soraPrompt} onChange={(e) => setSoraPrompt(e.target.value)} rows={14} />
       </label>
 
-      <label>
-        <span className="label-caption">Извлечён из промпта Sora. После правки нажми «Обновить промпт из сценария».</span>
-        Текст озвучки
-        <textarea value={voiceover} onChange={(e) => setVoiceover(e.target.value)} rows={4} />
+      <label className="block space-y-1">
+        <span className="text-xs text-gray-500">Извлечён из промпта Sora. После правки нажми «Обновить промпт из сценария».</span>
+        <span className="block text-sm font-medium text-gray-300">Текст озвучки</span>
+        <textarea className={textareaClass} value={voiceover} onChange={(e) => setVoiceover(e.target.value)} rows={4} />
       </label>
 
-      <label>
-        Субтитры для Zapcap
-        <textarea value={subtitles} onChange={(e) => setSubtitles(e.target.value)} rows={8} />
+      <label className="block space-y-1">
+        <span className="text-sm font-medium text-gray-300">Субтитры для Zapcap</span>
+        <textarea className={textareaClass} value={subtitles} onChange={(e) => setSubtitles(e.target.value)} rows={8} />
       </label>
 
-      <div className="button-row">
-        <button onClick={handleRegenerate} disabled={loadingRegen}>
+      <div className="flex flex-wrap gap-3">
+        <button className={btnSecondary} onClick={handleRegenerate} disabled={loadingRegen}>
           {loadingRegen ? '…' : '🔄 Перегенерировать сценарий'}
         </button>
-        <button onClick={handleUpdatePrompt} disabled={loadingUpdate}>
+        <button className={btnSecondary} onClick={handleUpdatePrompt} disabled={loadingUpdate}>
           {loadingUpdate ? '…' : '🔄 Обновить промпт из сценария'}
         </button>
-        <button className="primary" onClick={handleApprove}>
+        <button className={btnPrimary} onClick={handleApprove}>
           ✅ Утвердить и отправить на генерацию
         </button>
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="text-red-400">{error}</p>}
     </section>
   )
 }

@@ -60,23 +60,33 @@ export default function Brief() {
     }
   }
 
-  return (
-    <section className="page">
-      <h1>Ввод данных о товаре</h1>
+  const inputClass = 'w-full rounded-lg border border-gray-600 bg-gray-800/50 px-3 py-2 text-gray-100 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500'
+  const labelClass = 'block space-y-1'
+  const labelText = 'text-sm font-medium text-gray-300'
 
-      <label>
-        Тема / продукт / идея ролика *
+  return (
+    <section className="max-w-2xl space-y-5">
+      <h1 className="text-2xl font-semibold text-gray-100">Ввод данных о товаре</h1>
+
+      <label className={labelClass}>
+        <span className={labelText}>Тема / продукт / идея ролика *</span>
         <input
           type="text"
+          className={inputClass}
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder="Например: кухонный органайзер с AliExpress, или: как начать инвестировать"
         />
       </label>
 
-      <label>
-        Формат *
-        <select value={format} onChange={(e) => setFormat(e.target.value)} disabled={loadingFormats}>
+      <label className={labelClass}>
+        <span className={labelText}>Формат *</span>
+        <select
+          className={inputClass}
+          value={format}
+          onChange={(e) => setFormat(e.target.value)}
+          disabled={loadingFormats}
+        >
           <option value="">— выбрать —</option>
           {formats.map((f) => (
             <option key={f} value={f}>{f}</option>
@@ -84,9 +94,9 @@ export default function Brief() {
         </select>
       </label>
 
-      <label>
-        Тональность *
-        <select value={tone} onChange={(e) => setTone(e.target.value)}>
+      <label className={labelClass}>
+        <span className={labelText}>Тональность *</span>
+        <select className={inputClass} value={tone} onChange={(e) => setTone(e.target.value)}>
           <option value="">— выбрать —</option>
           {TONES.map((t) => (
             <option key={t} value={t}>{t}</option>
@@ -94,41 +104,50 @@ export default function Brief() {
         </select>
       </label>
 
-      <details open={expandExtra} onToggle={(e) => setExpandExtra(e.target.open)}>
-        <summary>Дополнительно</summary>
-        <label>
-          Ключевой месседж / УТП
-          <input
-            type="text"
-            value={keyMessage}
-            onChange={(e) => setKeyMessage(e.target.value)}
-            placeholder="Главная мысль или уникальное преимущество"
-          />
-        </label>
-        <label>
-          Целевая аудитория
-          <input
-            type="text"
-            value={targetAudience}
-            onChange={(e) => setTargetAudience(e.target.value)}
-            placeholder="Кто должен это смотреть"
-          />
-        </label>
-        <label>
-          Дополнительный контекст
-          <textarea
-            value={additionalContext}
-            onChange={(e) => setAdditionalContext(e.target.value)}
-            placeholder="Стиль, референсы, что включить или исключить"
-            rows={3}
-          />
-        </label>
+      <details open={expandExtra} onToggle={(e) => setExpandExtra(e.target.open)} className="rounded-lg border border-gray-700 bg-gray-800/30 p-4">
+        <summary className="cursor-pointer font-medium text-gray-300">Дополнительно</summary>
+        <div className="mt-4 space-y-4">
+          <label className={labelClass}>
+            <span className={labelText}>Ключевой месседж / УТП</span>
+            <input
+              type="text"
+              className={inputClass}
+              value={keyMessage}
+              onChange={(e) => setKeyMessage(e.target.value)}
+              placeholder="Главная мысль или уникальное преимущество"
+            />
+          </label>
+          <label className={labelClass}>
+            <span className={labelText}>Целевая аудитория</span>
+            <input
+              type="text"
+              className={inputClass}
+              value={targetAudience}
+              onChange={(e) => setTargetAudience(e.target.value)}
+              placeholder="Кто должен это смотреть"
+            />
+          </label>
+          <label className={labelClass}>
+            <span className={labelText}>Дополнительный контекст</span>
+            <textarea
+              className={inputClass + ' min-h-[80px] resize-y'}
+              value={additionalContext}
+              onChange={(e) => setAdditionalContext(e.target.value)}
+              placeholder="Стиль, референсы, что включить или исключить"
+              rows={3}
+            />
+          </label>
+        </div>
       </details>
 
-      <button className="primary" onClick={handleGenerate} disabled={!valid || loadingScript}>
+      <button
+        className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        onClick={handleGenerate}
+        disabled={!valid || loadingScript}
+      >
         {loadingScript ? 'Генерация сценария...' : 'Сгенерировать сценарий'}
       </button>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="text-red-400">{error}</p>}
     </section>
   )
 }

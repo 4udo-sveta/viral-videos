@@ -93,51 +93,51 @@ export default function Generation() {
     return () => { cancelled = true }
   }, [finalScript])
 
+  const btnBack = 'rounded-lg border border-gray-600 bg-gray-800 px-4 py-2 text-gray-200 hover:bg-gray-700'
+
   if (!finalScript) {
     return (
-      <section className="page">
-        <p className="error">Нет утверждённого сценария. Вернись к этапу 4.</p>
-        <button onClick={() => { goTo('script'); navigate('/script') }}>К сценарию</button>
+      <section className="max-w-2xl space-y-4">
+        <p className="text-red-400">Нет утверждённого сценария. Вернись к этапу 4.</p>
+        <button className={btnBack} onClick={() => { goTo('script'); navigate('/script') }}>К сценарию</button>
       </section>
     )
   }
 
   if (error) {
     return (
-      <section className="page">
-        <h1>Генерация видео</h1>
-        <p className="error">{error}</p>
-        <button onClick={() => { goTo('script'); navigate('/script') }}>Вернуться к сценарию</button>
+      <section className="max-w-2xl space-y-4">
+        <h1 className="text-2xl font-semibold text-gray-100">Генерация видео</h1>
+        <p className="text-red-400">{error}</p>
+        <button className={btnBack} onClick={() => { goTo('script'); navigate('/script') }}>Вернуться к сценарию</button>
       </section>
     )
   }
 
   return (
-    <section className="page">
-      <h1>Генерация видео</h1>
+    <section className="max-w-2xl space-y-5">
+      <h1 className="text-2xl font-semibold text-gray-100">Генерация видео</h1>
       {step === 'kie' && (
-        <p className="status">
+        <p className="text-sm text-gray-400">
           {kieTaskId ? `Генерация видео в Sora… (опрос каждые ${POLL_INTERVAL / 1000} сек)` : 'Запуск генерации в Kie AI…'}
         </p>
       )}
       {videoUrl && step === 'kie' && (
-        <div className="video-wrap">
-          <p>Видео сгенерировано.</p>
-          <video src={videoUrl} controls />
+        <div className="space-y-2">
+          <p className="text-gray-300">Видео сгенерировано.</p>
+          <video className="max-w-full rounded-lg border border-gray-700" src={videoUrl} controls />
         </div>
       )}
       {step === 'zapcap' && (
-        <p className="status">
-          Наложение субтитров в Zapcap…
-        </p>
+        <p className="text-sm text-gray-400">Наложение субтитров в Zapcap…</p>
       )}
       {resultUrl && (
         <>
-          <p className="success">Готово! Финальное видео с субтитрами.</p>
-          <div className="video-wrap">
-            <video src={resultUrl} controls />
+          <p className="text-green-400">Готово! Финальное видео с субтитрами.</p>
+          <div className="space-y-2">
+            <video className="max-w-full rounded-lg border border-gray-700" src={resultUrl} controls />
           </div>
-          <a href={resultUrl} target="_blank" rel="noreferrer" className="primary">
+          <a href={resultUrl} target="_blank" rel="noreferrer" className="inline-block rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
             Скачать видео
           </a>
         </>

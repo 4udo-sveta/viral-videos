@@ -4,6 +4,7 @@ import time
 import streamlit as st
 
 from core.kie_ai_client import check_video_status, generate_video
+from core.pipeline import run_search
 from core.script_generator import generate_script, update_prompt_and_subtitles_from_edits
 from core.synthesizer import extract_formats_from_synthesis, generate_synthesis
 from core.zapcap_client import add_subtitles, check_subtitles_status
@@ -54,18 +55,34 @@ def sidebar():
 
 def render_search_page():
     st.header("Поиск и анализ Shorts")
-    st.markdown("Поиск и анализ YouTube Shorts выполняется через CLI: `python main.py \"запрос\"`. Заполните таблицу, затем перейдите к сводке.")
+    st.markdown("Введи запрос — по нему найдутся YouTube Shorts, скачаются, проанализируются через Gemini и запишутся в Google Таблицу. Затем можно перейти к сводке.")
     query = st.text_input(
-        "Ключевые слова запроса (для сводки)",
+        "Ключевые слова запроса",
         value=st.session_state.get("search_query", ""),
-        placeholder="дозатор для пасты",
+        placeholder="ручная соковыжималка",
         key="search_query_input",
     )
     if query:
         st.session_state["search_query"] = query
-    if st.button("Далее: аналитическая сводка"):
-        st.session_state["stage"] = "synthesis"
-        st.rerun()
+
+    clear_first = st.checkbox("Очистить таблицу перед поиском (оставить только новые ролики)", value=False, key="search_clear")
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Запустить поиск и анализ", type="primary", key="search_run"):
+            if not (query or "").strip():
+                st.warning("Введи ключевые слова.")
+            else:
+                with st.spinner("Поиск, скачивание и анализ — может занять несколько минут…"):
+                    result = run_search(query.strip(), clear_first=clear_first)
+                if result["success"]:
+                    st.session_state["search_query"] = query.strip()
+                    st.success(result["message"])
+                else:
+                    st.error(result["message"])
+    with col2:
+        if st.button("Далее: аналитическая сводка"):
+            st.session_state["stage"] = "synthesis"
+            st.rerun()
 
 
 def render_synthesis_page():
@@ -80,7 +97,7 @@ def render_synthesis_page():
             st.rerun()
         return
 
-    st.caption("Данные берутся из Google Таблицы (ID из .env). Сначала запустите поиск через CLI.")
+    st.caption("Сводка строится по данным из таблицы. Если только что запускала поиск — данные уже по твоим ключевым словам.")
     if st.button("Сгенерировать сводку"):
         with st.spinner("Генерация сводки по данным таблицы..."):
             synthesis = generate_synthesis(ключевые_слова=keywords)

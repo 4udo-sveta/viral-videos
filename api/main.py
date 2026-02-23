@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.kie_ai_client import check_video_status, generate_video
+from core.pipeline import run_search
 from core.script_generator import generate_script, update_prompt_and_subtitles_from_edits
 from core.synthesizer import extract_formats_from_synthesis, generate_synthesis
 from core.zapcap_client import add_subtitles, check_subtitles_status
@@ -114,9 +115,34 @@ app.add_middleware(
 )
 
 
+class SearchRequest(BaseModel):
+    query: str
+    top_n: int | None = None
+    clear_first: bool = False
+
+
+class SearchResponse(BaseModel):
+    success: bool
+    message: str
+    rows_count: int | None = None
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True}
+
+
+@app.post("/api/search", response_model=SearchResponse)
+def post_search(req: SearchRequest):
+    """Запускает поиск Shorts, скачивание, анализ и запись в таблицу. Может выполняться несколько минут."""
+    result = run_search(req.query, top_n=req.top_n, clear_first=req.clear_first)
+    if not result["success"]:
+        raise HTTPException(status_code=400, detail=result["message"])
+    return SearchResponse(
+        success=result["success"],
+        message=result["message"],
+        rows_count=result.get("rows_count"),
+    )
 
 
 @app.post("/api/synthesis", response_model=SynthesisResponse)

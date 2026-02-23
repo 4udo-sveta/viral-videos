@@ -71,3 +71,11 @@ export async function getSubtitlesStatus(video_id, task_id) {
 export async function getHealth() {
   return request('/api/health')
 }
+
+/** Долгий запрос: поиск Shorts, скачивание, анализ, запись в таблицу (может занять несколько минут). */
+export async function postSearch(query, clearFirst = false, topN = null) {
+  return request('/api/search', {
+    method: 'POST',
+    body: JSON.stringify({ query: String(query).trim(), clear_first: clearFirst, top_n: topN }),
+  })
+}

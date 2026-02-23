@@ -47,7 +47,9 @@ PROMPT_RU = """Проанализируй этот YouTube Shorts. Верни Т
   "темп_и_ритм": "Примерная частота смены кадров (каждые N секунд), скорость речи (медленная/средняя/быстрая), общий темп монтажа (спокойный/средний/динамичный)",
 
   "музыка_и_звук": "Есть ли фоновая музыка и её настроение (энергичная/спокойная/тревожная/мотивационная), есть ли звуковые эффекты (swoosh, ding, bass drop и т.д.). Если нет музыки — 'без музыки'"
-}"""
+}
+
+ВАЖНО: Заполни все поля без исключения. Для каждого поля укажи конкретику по видео; если чего-то нет — явно напиши «нет», «без озвучки», «отсутствует» и т.п., но не оставляй пустым."""
 
 
 def _format_scenario_blocks(blocks: list[dict[str, Any]]) -> str:
@@ -122,7 +124,7 @@ def analyze_video_via_kie(file_path: Path) -> dict[str, Any] | None:
             "type": "json_schema",
             "json_schema": {
                 "name": "video_analysis",
-                "strict": True,
+                "strict": False,
                 "schema": {
                     "type": "object",
                     "properties": {
@@ -176,33 +178,58 @@ def analyze_video_via_kie(file_path: Path) -> dict[str, Any] | None:
     if not choices:
         logger.warning("Kie response has no choices: %s", data)
         return None
-    content = (choices[0].get("message") or {}).get("content") or ""
+    raw_content = (choices[0].get("message") or {}).get("content")
+    # API может вернуть content как строку или как массив частей [{ "type": "text", "text": "..." }]
+    if isinstance(raw_content, list):
+        content = ""
+        for part in raw_content:
+            if isinstance(part, dict) and part.get("type") == "text" and "text" in part:
+                content = part["text"] or ""
+                break
+    else:
+        content = raw_content or ""
+
     if not content:
+        logger.warning("Kie response: пустой content. message=%s", choices[0].get("message"))
         return _empty_analysis()
 
     try:
         parsed = json.loads(content) if isinstance(content, str) else content
+        if not isinstance(parsed, dict):
+            logger.warning("Kie response: content не объект, тип %s", type(parsed))
+            return _empty_analysis()
+
         blocks = parsed.get("сценарий_по_секундам") or []
         scenario_text = _format_scenario_blocks(blocks)
-        return {
-            "хук": parsed.get("хук", ""),
-            "боль_триггер": parsed.get("боль_триггер", ""),
-            "cta": parsed.get("cta", ""),
-            "озвучка": parsed.get("озвучка", ""),
+        out = {
+            "хук": _str(parsed.get("хук")),
+            "боль_триггер": _str(parsed.get("боль_триггер")),
+            "cta": _str(parsed.get("cta")),
+            "озвучка": _str(parsed.get("озвучка")),
             "сценарий_по_секундам": scenario_text,
-            "персонажи": parsed.get("персонажи", ""),
-            "локация": parsed.get("локация", ""),
-            "формат_съёмки": parsed.get("формат_съёмки", ""),
-            "стиль_субтитров": parsed.get("стиль_субтитров", ""),
-            "ключевые_акценты_на_экране": parsed.get("ключевые_акценты_на_экране", ""),
-            "темп_и_ритм": parsed.get("темп_и_ритм", ""),
-            "музыка_и_звук": parsed.get("музыка_и_звук", ""),
+            "персонажи": _str(parsed.get("персонажи")),
+            "локация": _str(parsed.get("локация")),
+            "формат_съёмки": _str(parsed.get("формат_съёмки")),
+            "стиль_субтитров": _str(parsed.get("стиль_субтитров")),
+            "ключевые_акценты_на_экране": _str(parsed.get("ключевые_акценты_на_экране")),
+            "темп_и_ритм": _str(parsed.get("темп_и_ритм")),
+            "музыка_и_звук": _str(parsed.get("музыка_и_звук")),
         }
+        empty_count = sum(1 for v in out.values() if not (v and str(v).strip()))
+        if empty_count > 5:
+            logger.warning("Kie вернул много пустых полей (%s из 11). Проверь промпт и поддержку видео. content_len=%s", empty_count, len(content))
+        return out
     except json.JSONDecodeError as e:
         logger.warning("Kie response not valid JSON: %s\nRaw: %s", e, content[:500])
-        out = _empty_analysis()
-        out["raw_response"] = content[:2000]
-        return out
+        return _empty_analysis()
+
+
+def _str(v: Any) -> str:
+    """Приводит значение к строке, None и пустое — в ''."""
+    if v is None:
+        return ""
+    s = str(v).strip()
+    return s if s else ""
 
 
 def _empty_analysis() -> dict[str, Any]:
